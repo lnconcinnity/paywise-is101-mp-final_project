@@ -13,6 +13,7 @@ def layout() -> Pagination:
         pages.NavigationPage(),
         pages.EmployeeRecordsPage(),
         pages.TimeTrackingPage(),
+        pages.SalaryOvertimePage(),
     )
     use_store.set("pagination", pagination)
     return pagination
