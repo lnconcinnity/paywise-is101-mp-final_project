@@ -75,6 +75,7 @@ def compute_employee_salary(
     if len(matches) > 1:
         return False, ["Multiple matches found. Enter exact username."]
 
+    # employee
     emp = matches[0]
     emp_key = emp.username
 
@@ -124,19 +125,26 @@ def compute_employee_salary(
     ot_multiplier = OVERTIME_MULTIPLIERS[ot_key]
     overtime_pay = round(overtime_hours * hourly_rate * ot_multiplier, 2)
 
+    # to pull from attendance
+    attendance = props.get("attendance", [])
+    latest_week = attendance[-1] if attendance else {}
+    week_hours = latest_week.get("hours", [])
+    paid_leave_day = latest_week.get("leave_day")
+    logged_undertime = sum(max(0.0, 8.0 - h) for h in week_hours if h > 0)
+    logged_unpaid = sum(
+        1 for i, h in enumerate(week_hours, start=1) if h <= 0 and i != paid_leave_day
+    )
 
-
-    undertime_hours = float(getattr(emp, "undertime_hours", 0.0))
-    unpaid_leave_days = int(getattr(emp, "unpaid_leave_days", 0))
+    undertime_hours = float(getattr(emp, "undertime_hours", 0.0) or props.get("undertime_hours", logged_undertime))
+    unpaid_leave_days = int(getattr(emp, "unpaid_leave_days", 0) or props.get("unpaid_leave_days", logged_unpaid))
     undertime_deduction = round(undertime_hours * hourly_rate, 2)
     unpaid_leave_deduction = round(unpaid_leave_days * 8 * hourly_rate, 2)
+
 
     gross_pay = round(
         regular_pay + overtime_pay - undertime_deduction - unpaid_leave_deduction,
         2,
     )
-
-
 
     notes = []
     if category == "contractual":

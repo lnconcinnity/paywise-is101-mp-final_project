@@ -1,6 +1,12 @@
 import importlib
 import os
 import pkgutil
+from .LoginPage import LoginPage
+from .NavigationPage import NavigationPage
+from .EmployeeRecordsPage import EmployeeRecordsPage
+from .TimeTrackingPage import TimeTrackingPage
+from .SalaryOvertimePage import SalaryOvertimePage
+from .PayrollGenerationPage import PayrollGenerationPage
 
 package_dir = os.path.dirname(__file__)
 for _, module_name, _ in pkgutil.iter_modules([package_dir]):
