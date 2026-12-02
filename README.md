@@ -8,7 +8,7 @@ We used Claude (Anthropic), specifically the models Haiku 5.5 Low (Gian Romero) 
 This section describes how the code is organized, who can use each feature, and the rules the system enforces.
 
 ## Module Map and Process Diagram
-The heart of code, `app/` is split into shared logic in `app/modules`, reusable UI in `app/components`, and one screen per file in `app/pages`, with internal menthods and processes in `app/lib`. When drawing, `app/pages` and `app/components` imports `tui`, the project's dedicated terminal user interface framework made from scratch that includes color and text format styling.
+The heart of code, `app/` is split into shared logic in `app/modules`, reusable UI in `app/components`, and one screen per file in `app/pages`, with internal methods and processes in `app/lib`. When drawing, `app/pages` and `app/components` imports `tui`, the project's dedicated terminal user interface framework made from scratch that includes color and text format styling.
 
 [![Architecture diagram of lnconcinnity/paywise-is101-mp-final_project](https://gitdiagram.com/lnconcinnity/paywise-is101-mp-final_project/diagram.png)](https://gitdiagram.com/lnconcinnity/paywise-is101-mp-final_project?utm_source=readme&utm_medium=picture)
 
@@ -22,7 +22,7 @@ An HR Manager records employees and attendance. A Payroll Manager computes pay, 
 | **Log weekly hours and leave** | Yes | No |
 | **Compute Pay** | No | Yes |
 | **Generate Payslips** | No | Yes |
-| **Query Report Summariies** | No | Yes |
+| **Query Report Summaries** | No | Yes |
 | **Lock Periods** | No | Yes |
 | **Save and Load Period Data** | No | Yes |
 
