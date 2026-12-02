@@ -53,7 +53,9 @@ From the project root, run:
 python main.py
 ```
 
-The first run starts fresh with the bootstrap accounts. Each change is saved automatically, and the next run loads the newest valid save. To save a named snapshot, use **Reports & Period Locking > Save Data**.
+The first run starts fresh with the bootstrap accounts. You can access the initial accounts by typing their first name and last name together, no whitespace and all lowercase.
+
+Each change is saved automatically, and the next run loads the newest valid save. To save a named snapshot, use **Reports & Period Locking > Save Data**.
 
 ## Testing
 Run the rule tests from the project root:
