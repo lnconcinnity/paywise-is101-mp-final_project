@@ -1,6 +1,8 @@
 import importlib.util
 from pathlib import Path
 from app.layout import layout
+from app.lib import changes
+from app.modules.Persistence import autosave, load_latest
 from terminal import Scheduler
 
 def run_automatic_bootstrapper():
@@ -15,6 +17,8 @@ def run_automatic_bootstrapper():
 
 def start_application():
     run_automatic_bootstrapper()
+    changes.subscribe(autosave)
+    load_latest()
 
     content = layout()
     Scheduler.populate(content)

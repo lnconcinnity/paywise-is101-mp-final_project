@@ -1,6 +1,12 @@
 from app.modules.Databases import users_db
 from app.lib.security import verify_password
 
+def _slug(part: str) -> str:
+    return "_".join(part.strip().lower().split())
+
+def make_username(first_name: str, last_name: str) -> str:
+    return f"{_slug(first_name)}.{_slug(last_name)}"
+
 class UserRecord:
     def __init__(self, row_id: int):
         self._row_id = row_id
@@ -9,7 +15,7 @@ class UserRecord:
     def create(cls, first_name: str, last_name: str, password: str | None=None, role: str = "employee", department: str = "sales", category: str = "regular", salary: str = "hourly", salary_rate: float = 0.0) -> "UserRecord":
         if password is not None: assert len(password) >= 3, "Password must be at least 3 characters long."
         base_dict = {
-            "username": f"{first_name.lower().strip()}.{last_name.lower()}",
+            "username": make_username(first_name, last_name),
             "password": password,
             "role": role,
             "properties": {
@@ -55,16 +61,17 @@ class UserRecord:
 
     @property
     def deactivated(self) -> bool:
-        return self.manifest["properties"]["deactivated"]
+        return self.manifest["properties"].get("deactivated", False)
 
+
+    def deactivate(self, reason: str = ""):
+        users_db.update(self._row_id, properties={**self.manifest["properties"], "deactivated": True, "deactivation_reason": reason})
+    
     @property
     def passwordless(self) -> bool:
         password = self.manifest["password"]
         return password is None or password == ""
     
-    def deactivate(self):
-        users_db.update(self._row_id, properties={**self.manifest["properties"], "deactivated": True})
-
     def authenticate(self, password: str) -> bool:
         if self.passwordless:
             return password == ""

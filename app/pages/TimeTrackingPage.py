@@ -1,38 +1,38 @@
 from terminal import *
+from app.components.ActionPage import Action, ActionPage
 from app.components.FormPanel import FormPanel, Text, Choice
-from app.modules.Attendance import WORK_DAYS, leave_options, record_week
-from app.components.Navigation import go_home
+from app.modules.Attendance import WORK_DAYS, leave_options, open_leave_options, record_week
 
-def TimeTrackingPage() -> Page:
-    title = TextLabel("PayWise - Attendance & Time Tracking", style=(BOLD, UNDERLINE, BRIGHT_BLUE))
-
-    def submit(v: dict) -> tuple[bool, list[str]]:
+def _weekly_form(on_back) -> FormPanel:
+    def submit(v: dict[str, str]):
         days = [v[f"day{i}"] for i in range(1, WORK_DAYS + 1)]
         return record_week(v["employee"], days, v["leave"])
 
-    form = FormPanel(
+    return FormPanel(
         "Weekly Attendance",
         [
             Text("employee", "Employee", width=14),
             *(Text(f"day{i}", f"Day {i}", width=14) for i in range(1, WORK_DAYS + 1)),
-            Choice("leave", "Paid leave", leave_options()),
+            Choice(
+                "leave", "Paid leave", leave_options(),
+                available=lambda v: open_leave_options([v[f"day{i}"] for i in range(1, WORK_DAYS + 1)]),
+            ),
         ],
         "Record Week",
         submit,
-        go_home,
+        on_back,
         width=42,
         rows=WORK_DAYS + 4,
-        side=True,
+        style=(BRIGHT_YELLOW,),
     )
 
-    stack = StackLayout(
-        title,
-        form,
-        spacing=1,
-        align="center",
-        position=(0.5, 0.5),
-        anchor_point=(0.5, 0.5),
+def TimeTrackingPage() -> Page:
+    return ActionPage(
+        "PayWise - Attendance & Time Tracking",
+        "time_tracking",
+        [
+            Action("Log weekly hours", _weekly_form, ("Enter hours for each work day.", "Choose a paid leave day, if any.")),
+        ],
     )
-    return Page(stack, name="time_tracking", onEnter=form.open, onExit=form.close)
 
 __all__ = ["TimeTrackingPage"]

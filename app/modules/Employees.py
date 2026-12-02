@@ -1,6 +1,7 @@
 from app.modules.Databases import users_db
 from app.modules.GlobalStore import use_store
-from app.modules.UserRecord import UserRecord
+from app.lib import changes
+from app.modules.UserRecord import UserRecord, make_username
 
 CATEGORIES = ("regular", "contractual", "probationary")
 SALARY_TYPES = ("hourly", "fixed")
@@ -14,6 +15,7 @@ def register(record: UserRecord) -> None:
 def add_employee(first: str, last: str, department: str, category: str, salary: str, rate: str) -> tuple[UserRecord | None, str]:
     if not first or not last:
         return None, "First and last name are required."
+    department = department.strip().lower()
     if not department:
         return None, "Department is required."
     try:
@@ -22,7 +24,7 @@ def add_employee(first: str, last: str, department: str, category: str, salary: 
         return None, "Rate must be a number."
     if amount < 0:
         return None, "Rate cannot be negative."
-    username = f"{first.lower()}.{last.lower()}"
+    username = make_username(first, last)
     if users_db.has(username):
         return None, f"{username} already exists."
     record = UserRecord.create(
@@ -30,6 +32,7 @@ def add_employee(first: str, last: str, department: str, category: str, salary: 
         department=department, category=category, salary=salary, salary_rate=amount,
     )
     register(record)
+    changes.notify()
     return record, ""
 
 def find_employees(query: str) -> list[UserRecord]:
@@ -46,6 +49,9 @@ def find_employees(query: str) -> list[UserRecord]:
 
     return [UserRecord(row["id"]) for row in users_db.select(where=matches, order_by="username")]
 
+def payroll_staff(department: str = "", status: str = "active") -> list[UserRecord]:
+    return [r for r in search_employees(department, "any", status) if r.role == "employee"]
+
 def search_employees(department: str, category: str, status: str) -> list[UserRecord]:
     dept = department.strip().lower()
 
@@ -59,7 +65,7 @@ def search_employees(department: str, category: str, status: str) -> list[UserRe
 
     return [UserRecord(row["id"]) for row in users_db.select(where=matches, order_by="username")]
 
-def deactivate_employee(query: str) -> tuple[bool, str]:
+def deactivate_employee(query: str, reason: str = "") -> tuple[bool, str]:
     found = find_employees(query)
     if not found:
         return False, "No employee found."
@@ -71,17 +77,18 @@ def deactivate_employee(query: str) -> tuple[bool, str]:
         return False, "You cannot deactivate yourself."
     if record.deactivated:
         return False, f"{record.name} is already deactivated."
-    record.deactivate()
+    record.deactivate(reason.strip())
+    changes.notify()
     return True, f"Deactivated {record.name}."
 
-def summary(record: UserRecord) -> str:
+def summary_lines(record: UserRecord) -> list[str]:
     p = record.manifest["properties"]
-    state = "off" if p["deactivated"] else "on"
-    return f"{record.username:<18}{p['department']:<10}{p['category']:<12}{state}"
+    state = "deactivated" if p["deactivated"] else "active"
+    return [record.username, f"  {p['department']} | {p['category']} | {state}"]
 
 def profile(record: UserRecord) -> list[str]:
     p = record.manifest["properties"]
-    return [
+    lines = [
         f"Name: {record.name}",
         f"Username: {record.username}",
         f"Role: {record.role}",
@@ -90,5 +97,8 @@ def profile(record: UserRecord) -> list[str]:
         f"Pay: {p['salary']} {p['salary_rate']:,.2f}",
         f"Status: {'Deactivated' if p['deactivated'] else 'Active'}",
     ]
+    if p["deactivated"] and p.get("deactivation_reason"):
+        lines.append(f"Reason: {p['deactivation_reason']}")
+    return lines
 
-__all__ = ["CATEGORIES", "SALARY_TYPES", "STATUSES", "register", "add_employee", "find_employees", "search_employees", "deactivate_employee", "summary", "profile"]
+__all__ = ["CATEGORIES", "SALARY_TYPES", "STATUSES", "register", "add_employee", "find_employees", "search_employees", "payroll_staff", "deactivate_employee", "summary_lines", "profile"]

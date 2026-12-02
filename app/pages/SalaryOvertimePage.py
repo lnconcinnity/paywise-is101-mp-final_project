@@ -1,61 +1,42 @@
-
 from terminal import *
+from app.components.ActionPage import Action, ActionPage
 from app.components.FormPanel import FormPanel, Text, Choice
-from app.components.Navigation import go_home
-from app.modules.GlobalStore import use_store
 from app.modules.Salary import overtime_options, compute_employee_salary
 
-
-def SalaryOvertimePage() -> Page:
-    title = TextLabel(
-        "PayWise - Salary & Overtime Compensation",
-        style=(BOLD, UNDERLINE, BRIGHT_BLUE),
-    )
-
-    def submit(v):
-        payrolls = use_store.get("computed_payrolls")
-        if payrolls is None:
-            payrolls = {}
-            use_store.set("computed_payrolls", payrolls)
-
-        locked = bool(use_store.get("is_period_locked"))
-
+def _compute_form(on_back) -> FormPanel:
+    def submit(v: dict[str, str]):
         return compute_employee_salary(
             query=v["employee"],
-            regular_hours_text=v["regular_hours"],
-            overtime_hours_text=v["overtime_hours"],
             overtime_type=v["overtime_type"],
-            days_worked_text=v["days_worked"],
-            computed_payrolls=payrolls,
-            is_period_locked=locked,
+            days_worked=v["days_worked"],
         )
 
-    form = FormPanel(
+    return FormPanel(
         "Compute Salary",
         [
             Text("employee", "Name / username", width=16),
-            Text("regular_hours", "Regular Hrs", width=16, default="40"),
-            Text("overtime_hours", "Overtime Hrs", width=16, default="0"),
             Choice("overtime_type", "OT Type", overtime_options()),
             Text("days_worked", "Days (1-15)", width=16, default="15"),
         ],
         "Compute Pay",
         submit,
-        go_home,
-        width=48,
-        rows=10,
-        side=True,
+        on_back,
+        width=50,
+        rows=11,
+        style=(BRIGHT_YELLOW,),
     )
 
-    stack = StackLayout(
-        title,
-        form,
-        spacing=1,
-        align="center",
-        position=(0.5, 0.5),
-        anchor_point=(0.5, 0.5),
+def SalaryOvertimePage() -> Page:
+    return ActionPage(
+        "PayWise - Salary & Overtime Compensation",
+        "salary_overtime",
+        [
+            Action(
+                "Compute Pay",
+                _compute_form,
+                ("Hours come from the logged week.", "Pick the overtime type.", "Days worked prorates fixed pay."),
+            ),
+        ],
     )
-    return Page(stack, name="salary_overtime", onEnter=form.open, onExit=form.close)
-
 
 __all__ = ["SalaryOvertimePage"]

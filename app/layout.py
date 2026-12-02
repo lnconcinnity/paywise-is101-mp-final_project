@@ -5,10 +5,6 @@ import app.pages as pages
 
 
 def layout() -> Pagination:
-    def on_login(user: UserRecord) -> None:
-        use_store.set("current_user", user)
-        pagination.goto("navigation")
-
     pagination = Pagination(
         pages.LoginPage(),
         pages.NavigationPage(),
@@ -16,6 +12,7 @@ def layout() -> Pagination:
         pages.TimeTrackingPage(),
         pages.SalaryOvertimePage(),
         pages.PayrollGenerationPage(),
+        pages.ReportsPeriodLockingPage(),
     )
     use_store.set("pagination", pagination)
     return pagination
