@@ -1,4 +1,4 @@
-from typing import Any, Callable
+from typing import Any
 from terminal import *
 from app.components.SplitView import SplitView
 from app.modules.GlobalStore import use_store
@@ -7,23 +7,17 @@ MAX_LOGIN_ATTEMPTS = 3
 
 def LoginPage() -> Page:
     title = TextLabel("PayWise CLI", style=(BOLD, UNDERLINE, BRIGHT_BLUE))
-    entries = {
-        entry["account"].name: entry
-        for entry in (use_store.get("user_accounts") or {}).values()
-        if not entry["account"].deactivated
-    }
-    names = list(entries)
-
-    inner_width = max(
-        [len("Invalid password.")]
-        + [len(f"Sign in as {name}?") for name in names]
-        + [len(f"{name} is locked.") for name in names]
-    )
-    header = TextLabel("", size=(inner_width, 1))
-    status = TextLabel("", size=(inner_width, 1), style=(RED,))
+    header = TextLabel("")
+    status = TextLabel("", style=(RED,))
     password = TextInput(prompt="Password: ", clear_text_on_submit=False, hidden=True, style=(BRIGHT_BLUE,))
 
-    account: str | None = None
+    account: str | None = None       # username of the selected row
+    entries: dict[str, dict] = {}    # username -> store entry
+    labels: dict[str, str] = {}      # username -> Title Case display name
+    left: Menu | None = None
+    form: Menu | None = None
+    panel: StackLayout | None = None
+    split: StackLayout | None = None
 
     def clear_password() -> None:
         password.text_buffer = ""
@@ -39,11 +33,12 @@ def LoginPage() -> Page:
         reset_form()
         form.visible = False
 
-    def show_preview(name: str) -> None:
+    def show_preview(username: str) -> None:
         nonlocal account
-        account = name
-        locked = entries[name]["security"]["locked"]
-        header.set_text(f"{name} is locked." if locked else f"Sign in as {name}?")
+        account = username
+        label = labels[username]
+        locked = entries[username]["security"]["locked"]
+        header.set_text(f"{label} is locked." if locked else f"Sign in as {label}?")
         hide_form()
         panel.visible = True
 
@@ -94,37 +89,67 @@ def LoginPage() -> Page:
         left.blur()
         left.focus()
 
-    password.onSubmit = lambda _: attempt()
+    def rebuild(*_: Any) -> None:
+        nonlocal left, form, panel, split, account
+        entries.clear()
+        labels.clear()
+        for entry in (use_store.get("user_accounts") or {}).values():
+            record = entry["account"]
+            if record.deactivated:
+                continue
+            entries[record.username] = entry
+            labels[record.username] = record.name.title()
 
-    form = Menu([
-        MenuItem(password),
-        MenuItem("=" * inner_width, selectable=False, style=(DIM,)),
-        MenuItem("Login", onSelect=attempt, style=(BRIGHT_YELLOW, BOLD)),
-        MenuItem("Back", onSelect=back, style=(DIM,)),
-        MenuItem(status, selectable=False),
-    ], autofocus=False)
+        width = max(
+            [len("Invalid password.")]
+            + [len(f"Sign in as {label}?") for label in labels.values()]
+            + [len(f"{label} is locked.") for label in labels.values()]
+        )
+        header.size = (width, 1)
+        status.size = (width, 1)
+        header.set_text("")
+        status.set_text("")
+        account = None
 
-    items = [
-        MenuItem(name, onSelect=enter_form, onFocus=lambda n=name: show_preview(n))
-        for name in names
-    ]
-    if names:
-        items.append(MenuItem("=" * max(len(name) for name in names), style=(DIM,), selectable=False))
-    items.append(MenuItem("Exit", style=(BOLD, BRIGHT_RED), onSelect=Scheduler.stop, onFocus=hide_panel))
-    left = Menu(items)
+        password.onSubmit = lambda _: attempt()
 
-    panel = StackLayout(header, form, spacing=1)
-    split = SplitView(left, panel)
+        form = Menu([
+            MenuItem(password),
+            MenuItem("=" * width, selectable=False, style=(DIM,)),
+            MenuItem("Login", onSelect=attempt, style=(BRIGHT_YELLOW, BOLD)),
+            MenuItem("Back", onSelect=back, style=(DIM,)),
+            MenuItem(status, selectable=False),
+        ], autofocus=False)
+
+        items = [
+            MenuItem(label, onSelect=enter_form, onFocus=lambda u=username: show_preview(u))
+            for username, label in labels.items()
+        ]
+        if labels:
+            items.append(MenuItem("=" * max(len(label) for label in labels.values()), style=(DIM,), selectable=False))
+        items.append(MenuItem("Exit", style=(BOLD, BRIGHT_RED), onSelect=Scheduler.stop, onFocus=hide_panel))
+        left = Menu(items)
+
+        # Keep everything visible while the SplitView measures the right slot,
+        # exactly as the original page did at startup.
+        panel = StackLayout(header, form, spacing=1)
+        if split is not None:
+            stack.remove_child(split)
+        split = SplitView(left, panel)
+        stack.add_child(split)
+        reset_page()
+
     stack = StackLayout(
         title,
-        split,
         spacing=1,
         align="center",
         position=(0.5, 0.5),
         anchor_point=(0.5, 0.5),
     )
 
-    reset_page()
+    use_store.subscribe("user_accounts", rebuild)
+    rebuild()
+
     return Page(stack, name="login", onEnter=reset_page)
 
 __all__ = ["LoginPage"]
