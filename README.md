@@ -79,11 +79,8 @@ PayWise is an MVP built within the course timeline. These are the parts we chose
 
 
 - **Salary uses only the latest logged week.** If an employee has more than one week logged in a period, only the most recent week counts toward pay.
-- **Corrupt autosave is overwritten on the next change.** If `saves/autosave.json` is corrupt at startup, PayWise reports it and loads nothing. The next edit then autosaves over it. An older valid save, if one exists, is still usable.
-- **Startup load messages are not shown.** Load results are computed but not displayed, so a failed load is silent.
 - **One payroll period at a time.** PayWise has no way to open the next period. Locking closes the current one.
 - **Passwords are stored in plain text.** This is acceptable for a classroom demonstration but not for a real system.
-- **The checksum detects corruption, not tampering.** Anyone who edits a save file and recalculates its checksum can change it without detection.
 - **Summary and overtime lists show up to 8 rows.** Longer lists show "+N more" rather than paging through every row.
 - **No confirmation before re-logging attendance.** Logging a week again replaces the earlier entry without asking first.
 - **Hourly pay on resignation uses logged hours only.** There is no separation date. Fixed-pay employees are pro-rated by days worked.
