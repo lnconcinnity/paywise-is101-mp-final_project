@@ -10,6 +10,9 @@ This section describes how the code is organized, who can use each feature, and 
 ## Module Map and Process Diagram
 The heart of code, `app/` is split into shared logic in `app/modules`, reusable UI in `app/components`, and one screen per file in `app/pages`, with internal methods and processes in `app/lib`. When drawing, `app/pages` and `app/components` imports `tui`, the project's dedicated terminal user interface framework made from scratch that includes color and text format styling.
 
+
+![App Module Map](./app_map.svg)
+
 [![Architecture diagram of lnconcinnity/paywise-is101-mp-final_project](https://gitdiagram.com/lnconcinnity/paywise-is101-mp-final_project/diagram.png)](https://gitdiagram.com/lnconcinnity/paywise-is101-mp-final_project?utm_source=readme&utm_medium=picture)
 
 ## Role Matrix
